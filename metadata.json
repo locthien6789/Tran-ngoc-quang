@@ -1,0 +1,7 @@
+{
+  "name": "Copy of Lộc Thiên Material Control",
+  "description": "Hệ thống quản lý vật tư, đề xuất mua sắm và kiểm soát kho chuyên sâu cho ngành hóa chất và vận tải Lộc Thiên.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
