@@ -1,8 +1,8 @@
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import { InventoryItem, ProcurementRequest } from '../types';
 
-import { GoogleGenAI } from "@google/genai";
-import { InventoryItem, ProcurementRequest } from "../types";
-
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || 'YOUR_API_KEY_HERE';
+const ai = new GoogleGenerativeAI(API_KEY);
 
 // Simple cache to avoid re-fetching same data multiple times
 const insightCache = new Map<string, string>();
@@ -17,7 +17,7 @@ async function fetchWithRetry<T>(fn: () => Promise<T>, maxRetries = 2, initialDe
       return await fn();
     } catch (error: any) {
       lastError = error;
-      
+
       // Extract status code from various possible error structures
       let status = error?.status;
       if (!status && error?.error?.code) status = error.error.code;
@@ -63,27 +63,25 @@ export const getInventoryInsights = async (inventory: InventoryItem[], requests:
     `;
 
     const response = await fetchWithRetry(async () => {
-      return await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: prompt,
-      });
+      const model = ai.getGenerativeModel({ model: 'gemini-1.5-flash' });
+      return await model.generateContent(prompt);
     });
 
-    const result = response.text || "Không thể tải phân tích thông minh.";
+    const result = response.response.text() || 'Không thể tải phân tích thông minh.';
     insightCache.set(cacheKey, result);
     return result;
   } catch (error: any) {
-    console.error("Gemini Error Detail:", error);
-    
+    console.error('Gemini Error Detail:', error);
+
     // Check for specific error status from all possible error paths
     let status = error?.status;
     if (!status && error?.error?.code) status = error.error.code;
-    const errorMessage = error?.message || "";
+    const errorMessage = error?.message || '';
 
     if (status === 429 || errorMessage.includes('429') || errorMessage.includes('RESOURCE_EXHAUSTED')) {
       return "⚠️ Hệ thống phân tích AI đang tạm thời hết hạn mức (Quota Exceeded). \n\nLời khuyên từ kinh nghiệm 20 năm: \n• Ưu tiên kiểm tra các thiết bị bơm hóa chất ngay lập tức. \n• Rà soát lại định mức găng tay bảo hộ cho đội xe. \n• Tạm dừng các đề xuất mua sắm chưa thực sự khẩn cấp cho đến khi đối soát tồn kho hoàn tất.";
     }
 
-    return "Đang chờ kết nối dữ liệu thông minh hoặc dịch vụ AI đang bận. Vui lòng thử lại sau.";
+    return 'Đang chờ kết nối dữ liệu thông minh hoặc dịch vụ AI đang bận. Vui lòng thử lại sau.';
   }
 };
